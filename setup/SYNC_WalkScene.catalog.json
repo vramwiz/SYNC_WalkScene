@@ -1,12 +1,12 @@
 [
     {
-        "id":  "VRAMWIZ.SYNC_WeatherFX",
-        "name":  "天気演出",
+        "id":  "VRAMWIZ.SYNC_WalkScene",
+        "name":  "歩行演出",
         "type":  "フィルタプラグイン",
-        "summary":  "空・雲・雨・雪などを組み合わせ、時刻や風で変わる天気を描画",
-        "description":  "https://raw.githubusercontent.com/vramwiz/SYNC_WeatherFX/refs/heads/main/README.md",
+        "summary":  "立ち絵の背後に、歩道・山道・トンネルなどが流れる背景を追加",
+        "description":  "https://raw.githubusercontent.com/vramwiz/SYNC_WalkScene/refs/heads/main/README.md",
         "author":  "VRAMの魔術師",
-        "repoURL":  "https://github.com/vramwiz/SYNC_WeatherFX/",
+        "repoURL":  "https://github.com/vramwiz/SYNC_WalkScene/",
         "licenses":  [
                          {
                              "type":  "GPL-3.0",
@@ -21,9 +21,9 @@
                          }
                      ],
         "tags":  [
-          "天気",
-          "空"
-        ],
+                     "背景",
+                     "歩行"
+                 ],
         "dependencies":  [
 
                          ],
@@ -35,8 +35,8 @@
                                          "direct":  null,
                                          "github":  {
                                                         "owner":  "vramwiz",
-                                                        "repo":  "SYNC_WeatherFX",
-                                                        "pattern":  "^SYNC_WeatherFX\\.zip$"
+                                                        "repo":  "SYNC_WalkScene",
+                                                        "pattern":  "^SYNC_WalkScene\\.zip$"
                                                     }
                                      },
                           "install":  [
@@ -48,25 +48,25 @@
                                           },
                                           {
                                               "action":  "copy",
-                                              "from":  "{tmp}/SYNC_WeatherFX",
-                                              "to":  "{pluginsDir}/SYNC_WeatherFX"
+                                              "from":  "{tmp}/SYNC_WalkScene",
+                                              "to":  "{pluginsDir}/SYNC_WalkScene"
                                           }
                                       ],
                           "uninstall":  [
                                             {
                                                 "action":  "delete",
-                                                "path":  "{pluginsDir}/SYNC_WeatherFX"
+                                                "path":  "{pluginsDir}/SYNC_WalkScene"
                                             }
                                         ]
                       },
         "version":  [
                         {
                             "version":  "v1.0.0",
-                            "release_date":  "2026-11-18",
+                            "release_date":  "2026-12-01",
                             "file":  [
                                          {
-                                             "path":  "{pluginsDir}/SYNC_WeatherFX/SYNC_WeatherFX.auf2",
-                                             "XXH3_128":  "6f33ddf8313e55db886197cf7ae667d2"
+                                             "path":  "{pluginsDir}/SYNC_WalkScene/SYNC_WalkScene.auf2",
+                                             "XXH3_128":  "45116ebbe72aadd54c0f069a2bd62817"
                                          }
                                      ]
                         }

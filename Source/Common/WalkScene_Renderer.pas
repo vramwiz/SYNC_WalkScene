@@ -88,6 +88,7 @@ begin
     Exit;
   end;
   if Settings.Direction = wdFar then Travel := -Travel;
+  // 時刻だけから世界座標を求める。シークや前後の露光で状態を積算しない。
   View.Advance := Frac(Travel / WALK_TRAVEL_PERIOD) * WALK_TRAVEL_PERIOD;
   if Settings.Preset = wpPedestrianTunnel then
   begin

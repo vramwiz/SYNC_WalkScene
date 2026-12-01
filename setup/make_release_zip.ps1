@@ -3,11 +3,11 @@
     [string]$XxhsumPath
 )
 
-# SYNC_AquaFX/setupを継承。既存のWeatherFX本番AUF2を梱包し、末尾バージョンのハッシュを更新する。
+# SYNC_WeatherFX の配布処理を継承。WalkScene の AUF2 を梱包し、カタログへ実物のハッシュを記録する。
 # ビルド・ホスト起動・ネットワークへの公開は行わない。
 # Copyright (c) 2026 VRAMの魔術師 / SPDX-License-Identifier: GPL-3.0-only
 $ErrorActionPreference = 'Stop'
-$packageName = 'SYNC_WeatherFX'
+$packageName = 'SYNC_WalkScene'
 $projectDir = Split-Path -Parent $PSScriptRoot
 if (-not $ReleaseDirectory) { $ReleaseDirectory = Join-Path $env:ProgramData "aviutl2\Plugin\$packageName" }
 $pluginName = "$packageName.auf2"
@@ -29,15 +29,13 @@ $XxhsumPath = (Resolve-Path -LiteralPath $XxhsumPath).ProviderPath
 $catalogPath = Join-Path $PSScriptRoot "$packageName.catalog.json"
 $zipPath = Join-Path $PSScriptRoot "$packageName.zip"
 $tempBase = Join-Path $PSScriptRoot ('.release-' + [guid]::NewGuid().ToString('N'))
-$tempPlugin = "$tempBase-plugin.tmp"
+$tempPlugin = "$tempBase-plugin.auf2"
 $tempZip = "$tempBase-zip.tmp"
 $tempCatalog = "$tempBase-catalog.tmp"
-$tempNotices = "$tempBase-notices.tmp"
-$tempReadme = "$tempBase-readme.tmp"
 $catalogBackup = "$tempBase-previous-catalog.tmp"
 
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
-$lock = [Threading.Mutex]::new($false, 'Local\VRAMWIZ.SYNC_WeatherFX.ReleaseZip')
+$lock = [Threading.Mutex]::new($false, 'Local\VRAMWIZ.SYNC_WalkScene.ReleaseZip')
 $ownsLock = $false
 try {
     try { $ownsLock = $lock.WaitOne(0) }
@@ -64,11 +62,11 @@ try {
     }
     if (@($entry.version).Count -eq 0) { throw 'The catalog must contain a release version.' }
     if ($entry.version[0].version -cne 'v1.0.0') {
-        throw 'The first public WeatherFX version must be v1.0.0.'
+        throw 'The first public WalkScene version must be v1.0.0.'
     }
     $version = $catalog[0].version[-1]
     $releaseDate = [datetime]::MinValue
-    if ([string]::IsNullOrWhiteSpace($version.version) -or
+    if ($version.version -cnotmatch '^v\d+\.\d+\.\d+$' -or
         @($entry.version | Where-Object version -ceq $version.version).Count -ne 1 -or
         -not [datetime]::TryParseExact($version.release_date, 'yyyy-MM-dd',
             [Globalization.CultureInfo]::InvariantCulture,
@@ -84,8 +82,12 @@ try {
         throw 'The AUF2 XXH3_128 must be empty or contain exactly 32 hexadecimal digits.'
     }
 
-    # Hash the same AUF2 bytes that will go into the ZIP.
+    # ZIP に入る AUF2 の複製から、製品バージョンとハッシュを確認する。
     Copy-Item -LiteralPath $pluginPath -Destination $tempPlugin
+    $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($tempPlugin)
+    if ($info.ProductVersion -cne $version.version.Substring(1) -or $info.OriginalFilename -cne $pluginName) {
+        throw "The AUF2 product version and original filename must match the last catalog entry."
+    }
     $hashOutput = & $XxhsumPath -H128 --tag $tempPlugin
     if ($LASTEXITCODE -ne 0 -or ($hashOutput -join "`n") -notmatch ' = ([0-9a-f]{32})\s*\z') {
         throw 'Could not calculate the AUF2 XXH3-128 hash.'
@@ -94,17 +96,11 @@ try {
 
     $packageFiles = [ordered]@{
         $pluginName = $tempPlugin
-        'README.md' = $tempReadme
+        'README.md' = Join-Path $projectDir 'README.md'
+        'Sample/presets.png' = Join-Path $projectDir 'Sample\presets.png'
         'LICENSE' = Join-Path $projectDir 'LICENSE'
-        'COMPONENT_NOTICES.md' = $tempNotices
+        'COMPONENT_NOTICES.md' = Join-Path $projectDir 'COMPONENT_NOTICES.md'
     }
-    # 開発用と配布用で同じライセンス配置を使用する。
-    $notices = [IO.File]::ReadAllText((Join-Path $projectDir 'COMPONENT_NOTICES.md'))
-    [IO.File]::WriteAllText($tempNotices, $notices, [Text.UTF8Encoding]::new($false))
-    # ルートREADMEを配布用にも使用する。画像はソース公開先を参照し、ZIP内の不足リンクを避ける。
-    $readme = [IO.File]::ReadAllText((Join-Path $projectDir 'README.md'))
-    $readme = $readme.Replace('](Sample/', "](https://raw.githubusercontent.com/vramwiz/$packageName/main/Sample/")
-    [IO.File]::WriteAllText($tempReadme, $readme, [Text.UTF8Encoding]::new($false))
     foreach ($file in $packageFiles.Values) {
         if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Package file not found: $file" }
     }
@@ -148,7 +144,7 @@ try {
 finally {
     if ($ownsLock) { $lock.ReleaseMutex() }
     $lock.Dispose()
-    foreach ($tempPath in @($tempPlugin, $tempZip, $tempCatalog, $tempNotices, $tempReadme)) {
+    foreach ($tempPath in @($tempPlugin, $tempZip, $tempCatalog)) {
         [IO.File]::Delete($tempPath)
     }
 }

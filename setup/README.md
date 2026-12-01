@@ -1,33 +1,16 @@
-# SYNC_WeatherFX のZIP配布
+# 歩行演出の配布 ZIP
 
-`make_release_zip.bat`を実行すると、ビルド済みの`SYNC_WeatherFX.auf2`を`SYNC_WeatherFX.zip`へ梱包し、`SYNC_WeatherFX.catalog.json`の末尾バージョンへ実物のXXH3-128を設定します。
+`make_release_zip.bat` は `SYNC_WalkScene.auf2` を `SYNC_WalkScene.zip` にまとめ、`SYNC_WalkScene.catalog.json` の末尾バージョンに本体の XXH3-128 を記録します。
 
-## 作成前の準備
-
-- Win64 Release構成の本体を用意します。標準の参照先は`C:\ProgramData\aviutl2\Plugin\SYNC_WeatherFX`です。
-- 初回の正式バージョンは**v1.0.0**です。本体の表示バージョンとJSONを合わせ、JSONの`release_date`を実際の公開日へ設定します。コピー元や内部検証版の履歴は引き継ぎません。
-- ハッシュ計算には[xxHash公式v0.8.4のWindows版](https://github.com/Cyan4973/xxHash/releases/download/v0.8.4/xxhsum_win64_v0_8_4.zip)の`xxhsum.exe`を使用します。`Win64\Dependencies\xxHash-0.8.4\xxhsum.exe`へ配置するか、PATHへ登録します。
+- AUF2 の標準参照先は `C:\ProgramData\aviutl2\Plugin\SYNC_WalkScene` です。
+- AUF2 の製品バージョンとカタログの末尾バージョンを合わせます。カタログの `release_date` には公開日を記載します。
+- `xxhsum.exe` は [xxHash 公式の Windows 版](https://github.com/Cyan4973/xxHash/releases/tag/v0.8.4) を `Win64\Dependencies\xxHash-0.8.4` に置くか、PATH に登録します。
 
 ```bat
 setup\make_release_zip.bat
+setup\make_release_zip.bat -ReleaseDirectory "D:\Release\SYNC_WalkScene" -XxhsumPath "D:\Tools\xxhsum.exe"
 ```
 
-参照先を明示する場合:
+ZIP には製品専用フォルダー内に AUF2、README、景観の見本画像、ライセンス全文、著作権と共通基盤の由来が入ります。プラグインマネージャーのアンインストールは `SYNC_WalkScene` フォルダーを対象にします。
 
-```bat
-setup\make_release_zip.bat -ReleaseDirectory "D:\Release\SYNC_WeatherFX" -XxhsumPath "D:\Tools\xxhsum.exe"
-```
-
-## ZIPの内容
-
-```text
-SYNC_WeatherFX/
-  SYNC_WeatherFX.auf2
-  README.md
-  LICENSE
-  COMPONENT_NOTICES.md
-```
-
-同梱READMEはプロジェクトルートの`README.md`から生成します。画像・GIFのリンクはGitHubのソース公開先を参照します。JSONのアンインストール対象は製品専用の`SYNC_WeatherFX`フォルダー1件です。
-
-バッチはビルドやアプリの起動、GitHubへの公開を行いません。作成後はZIPの内容・本体のバージョン・JSONの公開日を確認し、GitHubリリースのタグを`v1.0.0`に合わせてZIPとJSONを公開します。
+GitHub リリースにはタグと同じバージョンの ZIP とカタログ JSON を添付します。

@@ -7,6 +7,7 @@
 interface
 
 type
+  // セレクター値は保存済みプロジェクトから復元される。景観の追加は末尾に行う。
   TWalkPreset = (wpRoad, wpResidential, wpShopping, wpOffice, wpCountry,
     wpMountain, wpSchool, wpTunnel, wpPedestrianTunnel, wpEmbankment);
   TWalkDirection = (wdNear, wdFar, wdRight, wdLeft);
@@ -18,6 +19,7 @@ type
     DefaultValue, MinValue, MaxValue: Integer;
   end;
 
+  // 描画開始時にホスト項目から取得した、検証済みの 1 フレーム分の設定。
   TWalkSettings = record
     Preset: TWalkPreset;
     Direction: TWalkDirection;

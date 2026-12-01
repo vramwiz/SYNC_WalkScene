@@ -8,8 +8,10 @@ interface
 
 uses WalkScene_Geometry, WalkScene_Landscape, WalkScene_Settings;
 
+// 奥から順に受け取った 1 区間へ、水面、斜面、右岸の樹木を重ねる。
 procedure DrawEmbankmentCell(const View: TWalkView; const Settings: TWalkSettings;
   const Palette: TWalkPalette; Index: Integer; Z0: Double);
+// 画面下端まで水面を描き、Travel に合わせて水面模様と奥の樹木を横へ移動する。
 procedure DrawEmbankmentSide(const View: TWalkView; const Settings: TWalkSettings;
   const Palette: TWalkPalette; Travel: Double);
 

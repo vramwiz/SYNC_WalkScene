@@ -50,6 +50,7 @@ function LampLevel(Along: Double): Double;
 var
   Phase: Double;
 begin
+  // ワールド座標を使い、前後・横のどちらでも灯具と足元の明暗を同じ周期に固定する。
   Phase := Abs(WrapPosition(Along, WALK_CELL) - LAMP_CENTER) / LAMP_CENTER;
   Result := 0.78 + 0.29 * (1 - Smooth01(Phase));
 end;

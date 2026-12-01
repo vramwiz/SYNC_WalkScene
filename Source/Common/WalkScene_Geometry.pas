@@ -19,6 +19,7 @@ type
   end;
 
   TWalkView = record
+    // 1 露光の間だけ描画器から借りる。Z と Advance はワールド距離、Focal は画素単位。
     Raster: TWalkRaster;
     CenterX, Horizon, Focal, EyeX, EyeY, RoadHalf, SidewalkWidth, Distance, Advance: Double;
     Seed: Integer;
@@ -27,7 +28,9 @@ type
     function ScreenX(X, Scale: Double): Double; inline;
     // 奥行き Z と局所の不透明度を適用して、その距離の前景色を得る。
     function DistantInk(const Ink: TPIXEL_RGBA; Z: Double; Opacity: Double = 1): TPIXEL_RGBA;
+    // 3～8 頂点の凸面を近接面で切り、出力ラスタへ RGBA 合成する。
     procedure Face(const Corners: array of TWorldPoint; const Ink: TPIXEL_RGBA);
+    // ワールド座標の矩形を現在のラスタへ描く。Y は地面からの高さ。
     procedure Ground(X0, X1, Z0, Z1: Double; const Ink: TPIXEL_RGBA; Y: Double = 0);
     procedure Front(X0, X1, Y0, Y1, Z: Double; const Ink: TPIXEL_RGBA);
     procedure Side(X, Y0, Y1, Z0, Z1: Double; const Ink: TPIXEL_RGBA);
@@ -40,9 +43,11 @@ type
     function X(Index: Integer): Double; inline;
   end;
 
+// 指定奥行きの等間隔配置について、はみ出す形状を含む可視区間を返す。
 function VisibleStrip(const View: TWalkView; Travel, Z, Step: Double): TWalkStrip;
 function World(X, Y, Z: Double): TWorldPoint;
 function Smooth01(Value: Double): Double;
+// 正の周期に対し、負の座標も 0 以上・周期未満の位置へ戻す。
 function WrapPosition(Position, Period: Double): Double;
 // 行番号の循環は長い距離の繰り返しと負の移動を同じ配置へ対応させる。
 function SceneNoise(Seed, Row, Channel: Integer): Double;

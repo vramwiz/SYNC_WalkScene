@@ -114,7 +114,7 @@ begin
   if not TableRegistered then
   begin
     SetupPluginTable(FILTER_FLAG_VIDEO or FILTER_FLAG_INPUT or FILTER_FLAG_USERDATA,
-      '歩行演出', 'SYNC', '歩行演出 / SYNC_WalkScene v0.5.0', WalkProcVideo, nil);
+      '歩行演出', 'SYNC', '歩行演出 / SYNC_WalkScene v1.0.0', WalkProcVideo, nil);
     RegisterWalkSceneParameters;
     GetPluginTable^.Func_Create := WalkCreate;
     GetPluginTable^.Func_Destroy := WalkDestroy;

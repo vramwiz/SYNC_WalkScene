@@ -21,9 +21,11 @@ type
   public
     // 自身が所有する画素配列を再利用し、透明なフレームを作る。
     procedure Clear(Width, Height: Integer);
+    // 画素行の半開区間 [Left, Right) をクリップし、端の画素だけ面積で補間する。
     procedure Span(Y: Integer; Left, Right: Double; const Ink: TPIXEL_RGBA);
+    // 画素座標の凸多角形を非乗算 RGBA で現在のフレームへ合成する。
     procedure Polygon(const Vertices: array of TWalkPoint; const Ink: TPIXEL_RGBA);
-    // 現在フレームを中心に、前後の露光をアルファ乗算値で加重平均する。
+    // 同寸法の前後フレームを借り、アルファ乗算値で加重平均して自身だけを書き換える。
     procedure AverageExposure(const Before, After: TWalkRaster);
     // アドレスは次回の Clear またはインスタンスの解放まで有効。
     function Data: PPIXEL_RGBA;
@@ -31,6 +33,7 @@ type
     property Height: Integer read FHeight;
   end;
 
+// $RRGGBB を不透明な画素色へ変換する。色補間・明度調整では元のアルファを維持する。
 function Color(RGB: Cardinal): TPIXEL_RGBA;
 function Tint(const Base, Target: TPIXEL_RGBA; Amount: Double): TPIXEL_RGBA;
 function Shade(const Base: TPIXEL_RGBA; Brightness: Double): TPIXEL_RGBA;

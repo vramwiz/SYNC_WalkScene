@@ -5,7 +5,7 @@
 - 作業フォルダーは `D:\DelphiProg\MyApp\SYNC_WalkScene`。Delphi プロジェクト名は `SYNC_WalkScene`、プラグインの登録名は「歩行演出」、グループは「SYNC」。
 - `D:\DelphiProg\MyApp\SYNC_WeatherFX` の `note.md` から、ビルド、単体の DLL 登録、コメント・文字コード、本番 AUF2 の検査方針を引き継いだ。本番は `SYNC_WalkScene.dproj` / `SYNC_WalkScene.auf2` の 1 つ。
 - 初期配置は「一本道」「手前」「移動速度 100」「背景あり」「手前の左右位置 -100」。消失点は画面中央の高さ 42%。疑似ワールドの高さ 1.55、配色、上限速度 300 は初期実装の値。
-- `setup` はフォルダー内の ZIP を含め、コピー元の WeatherFX 一式。WalkScene の配布用に変更する作業は別途行う。
+- `setup` は WalkScene の ZIP 作成バッチとカタログを保持する。利用手順は「setup/README.md」。
 
 ## ビルド
 
