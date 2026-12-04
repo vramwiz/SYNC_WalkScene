@@ -146,7 +146,8 @@ begin
       if Built then
         DrawBuilding(View, Settings.Preset, Palette, X, Z, Form)
       else
-        DrawTree(View, X, Z, 2.75 + 2.40 * Form, 1.45 + 1.48 * Form, Form, Palette);
+        DrawTree(View, X, Z, 2.75 + 2.40 * Form, 1.45 + 1.48 * Form, Form, Palette,
+          Settings.Preset = wpRoad);
     end;
   end;
 end;
@@ -176,7 +177,7 @@ procedure DrawSideInterior(const View: TWalkView; const Settings: TWalkSettings;
 var
   Strip: TWalkStrip;
   Wall, Ceiling, Floor, Trim, Surface, Frame, Panel, Light, LowerWall: TPIXEL_RGBA;
-  Depth, Top, WallY, X, WindowX, Variety: Double;
+  Depth, Top, WallY, X, WindowX, PanelX, Variety: Double;
   Y, Index, Mullion: Integer;
   Tunnel: Boolean;
 begin
@@ -185,16 +186,8 @@ begin
   Top := 3.25;
   if Tunnel then Top := 3.72;
   Wall := Color(Palette.Structure);
-  if Tunnel then
-  begin
-    Ceiling := Shade(Wall, 0.72);
-    LowerWall := Shade(Wall, 0.84);
-  end
-  else
-  begin
-    Ceiling := Color(Palette.Sky);
-    LowerWall := Color(Palette.Shoulder);
-  end;
+  Ceiling := Color(Palette.Sky);
+  LowerWall := Color(Palette.Shoulder);
   Floor := Color(Palette.Road);
   Trim := Color(Palette.Trim);
   for Y := 0 to View.Raster.Height - 1 do
@@ -218,16 +211,24 @@ begin
     X := Strip.X(Index);
     View.Front(X - 0.095, X + 0.095, 0, Top, Depth, Shade(Wall, 1.16));
     View.Front(X + 0.095, X + 0.17, 0, Top, Depth, Shade(Wall, 0.79));
-    if Tunnel then Frame := Shade(Ceiling, 0.67) else Frame := Color(SCHOOL_FRAME);
+    if Tunnel then
+    begin
+      Frame := Shade(Ceiling, 0.67);
+      Light := Color(TunnelLampColor(Index, 0));
+    end
+    else Frame := Color(SCHOOL_FRAME);
     View.Ground(X + 1.0, X + 3.62, Depth * 0.64, Depth * 0.77, Frame, Top - 0.02);
     View.Ground(X + 1.10, X + 3.52, Depth * 0.65, Depth * 0.76, Light, Top - 0.03);
     if SceneNoise(View.Seed, Index, 472) >= Settings.Density * 0.01 then Continue;
     Variety := SceneNoise(View.Seed, Index, 473);
     if Tunnel then
     begin
-      View.Front(X + 2.06, X + 2.90, 0.56, 1.51, Depth, Shade(Wall, 0.69));
-      View.Front(X + 2.13, X + 2.83, 0.64, 1.43, Depth, Shade(Wall, 0.93));
-      View.Front(X + 2.63, X + 2.73, 1.24, 1.32, Depth, Color($AF9370));
+      PanelX := X + 2.06;
+      View.Front(PanelX, PanelX + 0.56, TUNNEL_PANEL_BOTTOM, TUNNEL_PANEL_TOP, Depth,
+        Shade(Wall, 0.78));
+      View.Front(PanelX + 0.035, PanelX + 0.525, TUNNEL_PANEL_BOTTOM + 0.035,
+        TUNNEL_PANEL_TOP - 0.035, Depth, Shade(Wall, 0.96));
+      View.Front(PanelX + 0.37, PanelX + 0.43, 1.45, 1.51, Depth, Color(TUNNEL_PANEL_INDICATOR));
     end
     else if Variety < 0.38 then
     begin

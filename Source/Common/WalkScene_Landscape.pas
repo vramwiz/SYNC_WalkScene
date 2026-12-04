@@ -18,13 +18,16 @@ const
   SCHOOL_GLASS = $DAE9ED;
   SCHOOL_FRAME = $9B9DA3;
   SCHOOL_DOOR = $EBE3CD;
+  TUNNEL_PANEL_BOTTOM = 1.01;
+  TUNNEL_PANEL_TOP = 1.69;
+  TUNNEL_PANEL_INDICATOR = $64C6CF;
   WALK_PALETTES: array[TWalkPreset] of TWalkPalette = (
-    (Sky:$87ADBE; Horizon:$D9DFD0; Land:$84916A; Shoulder:$A6A08B; Road:$656970;
-      Accent:$DDD7BD; Structure:$60764D; Trim:$CFCCC0; HalfWidth:3.10; SidewalkWidth:1.80),
-    (Sky:$76B2DD; Horizon:$DCE6E5; Land:$8E987B; Shoulder:$CCCAC0; Road:$6A7781;
-      Accent:$E3E6E3; Structure:$D9D6C7; Trim:$434C58; HalfWidth:2.65; SidewalkWidth:1.75),
-    (Sky:$8CB6DB; Horizon:$DFE7EA; Land:$A4A5A0; Shoulder:$7E9C90; Road:$656C71;
-      Accent:$EBE9DA; Structure:$B5BCC2; Trim:$48555F; HalfWidth:2.90; SidewalkWidth:2.20),
+    (Sky:$79BCF0; Horizon:$D8EAF5; Land:$7D8B50; Shoulder:$C5C0B6; Road:$777572;
+      Accent:$F1F0E8; Structure:$5D7548; Trim:$D9DBD6; HalfWidth:3.10; SidewalkWidth:1.80),
+    (Sky:$5EAAF0; Horizon:$D7E8F8; Land:$819760; Shoulder:$CBC6BC; Road:$737983;
+      Accent:$F2F0EA; Structure:$E8E3D8; Trim:$3E5065; HalfWidth:2.65; SidewalkWidth:1.75),
+    (Sky:$7DB8ED; Horizon:$E3EDF5; Land:$AAA7A2; Shoulder:$B8AEA2; Road:$6D7480;
+      Accent:$F1F2EF; Structure:$CAD0D4; Trim:$554C4B; HalfWidth:2.90; SidewalkWidth:2.20),
     (Sky:$89A7BC; Horizon:$D4DFE0; Land:$8B979B; Shoulder:$B3B8B6; Road:$5F6972;
       Accent:$DFE1D3; Structure:$8B9FA9; Trim:$4A6170; HalfWidth:3.80; SidewalkWidth:2.10),
     (Sky:$99B5C1; Horizon:$E1DFC7; Land:$9C9F64; Shoulder:$B1A686; Road:$9D907C;
@@ -33,14 +36,16 @@ const
       Accent:$E1D1A0; Structure:$658745; Trim:$665B3E; HalfWidth:1.16; SidewalkWidth:0),
     (Sky:$F3F2EE; Horizon:$F0EEE0; Land:$E8DFCA; Shoulder:$C5966E; Road:$EEE7D6;
       Accent:$FFFDF2; Structure:$DFE0CF; Trim:$5F5247; HalfWidth:1.70; SidewalkWidth:0),
-    (Sky:$6F7475; Horizon:$AFAE9D; Land:$656A68; Shoulder:$65625A; Road:$535858;
-      Accent:$CBBE9D; Structure:$777B76; Trim:$414B4B; HalfWidth:2.50; SidewalkWidth:0),
+    (Sky:$25292C; Horizon:$41484A; Land:$555652; Shoulder:$9B927B; Road:$41494D;
+      Accent:$E5DDB8; Structure:$575650; Trim:$34393C; HalfWidth:2.50; SidewalkWidth:0),
     (Sky:$525753; Horizon:$777970; Land:$686963; Shoulder:$C4BFAD; Road:$A39D8D;
       Accent:$FCF9EC; Structure:$898D89; Trim:$555954; HalfWidth:1.40; SidewalkWidth:0),
     (Sky:$A1B6C8; Horizon:$D7DFDA; Land:$819B65; Shoulder:$A3A47F; Road:$C1BBA5;
       Accent:$E3DAC5; Structure:$607E50; Trim:$848B65; HalfWidth:1.28; SidewalkWidth:0));
 
 function IsInterior(Preset: TWalkPreset): Boolean;
+// 車用トンネルの灯具の発光色。Row は照明列の位相。
+function TunnelLampColor(Index, Row: Integer): Cardinal;
 // 空と固定遠景を描く。背景なしの場合は呼び出さない。
 procedure DrawBackdrop(const View: TWalkView; Preset: TWalkPreset; const Palette: TWalkPalette);
 // 地面は画面の行から Z を逆算し、道・縁・路側の境界を同じ消失点へ投影する。
@@ -50,7 +55,7 @@ procedure DrawLandscapeCell(const View: TWalkView; const Settings: TWalkSettings
   const Palette: TWalkPalette; Index: Integer; Z0: Double);
 // 同じ景観の形状を正面構図と横向き構図で使う。X と Z は投影前の座標。
 procedure DrawTree(const View: TWalkView; X, Z, Height, Width, Variety: Double;
-  const Palette: TWalkPalette);
+  const Palette: TWalkPalette; UseRoadColors: Boolean = False);
 procedure DrawBuilding(const View: TWalkView; Preset: TWalkPreset; const Palette: TWalkPalette;
   X, Z, Variant: Double);
 
@@ -60,13 +65,21 @@ uses System.Math, WalkScene_Raster;
 
 const
   SIDES: array[0..1] of Integer = (-1, 1);
+  HOUSE_WALLS: array[0..4] of Cardinal = ($E9DBCA, $F2EEE3, $E8EBEC, $E7DED1, $F0EEE9);
+  HOUSE_ROOFS: array[0..4] of Cardinal = ($705347, $354863, $65524B, $3A4D65, $435262);
   OFFICE_WALLS: array[0..4] of Cardinal = ($8297A7, $9EAAA9, $A2A295, $9293A1, $A7ADA3);
-  SHOP_AWNINGS: array[0..4] of Cardinal = ($365A7E, $A84944, $AA873D, $33786D, $7F5554);
-  SHOP_WALLS: array[0..4] of Cardinal = ($9DA9B1, $D6D4C8, $B1B8BF, $B7B0A7, $C6CBCA);
+  SHOP_AWNINGS: array[0..4] of Cardinal = ($244F78, $BC273B, $B68536, $1C625A, $743E4E);
+  SHOP_WALLS: array[0..4] of Cardinal = ($D6E1E7, $AD7F6E, $DAC8A2, $DDE2E2, $BDB7AC);
 
 function IsInterior(Preset: TWalkPreset): Boolean;
 begin
   Result := Preset in [wpSchool, wpTunnel, wpPedestrianTunnel];
+end;
+
+function TunnelLampColor(Index, Row: Integer): Cardinal;
+begin
+  if ((Index + Row) and 3) = 1 then Result := $FFE0A9
+  else Result := $E3F5FF;
 end;
 
 procedure DrawBackdrop(const View: TWalkView; Preset: TWalkPreset; const Palette: TWalkPalette);
@@ -236,15 +249,16 @@ begin
 end;
 
 procedure DrawTree(const View: TWalkView; X, Z, Height, Width, Variety: Double;
-  const Palette: TWalkPalette);
+  const Palette: TWalkPalette; UseRoadColors: Boolean);
 var
   Ink, Dark: TPIXEL_RGBA;
-  H, W, Reach: Double;
+  H, W, Reach, Tone: Double;
 begin
   W := Width * 0.5;
   H := Height;
   Reach := H * 0.49;
-  Ink := View.DistantInk(Color($343F35), Z, 0.22);
+  if UseRoadColors then Ink := View.DistantInk(Color($283740), Z, 0.29)
+  else Ink := View.DistantInk(Color($343F35), Z, 0.22);
   View.Face([World(X - W * 0.27, 0, Z - 0.20), World(X + W * 0.21, 0, Z - 0.17),
     World(X + Reach + W * 0.31, 0, Z + Reach * 0.56),
     World(X + Reach + W * 0.18, 0, Z + Reach * 0.95),
@@ -252,8 +266,18 @@ begin
   Ink := View.DistantInk(Color($5B5242), Z);
   View.Face([World(X - W * 0.12, 0, Z), World(X + W * 0.10, 0, Z),
     World(X + W * 0.04, H * 0.70, Z), World(X - W * 0.046, H * 0.70, Z)], Ink);
-  Ink := View.DistantInk(Shade(Color(Palette.Structure), 0.78 + Variety * 0.28), Z);
-  Dark := Shade(Ink, 0.86);
+  if UseRoadColors then
+  begin
+    // 日向と影で色相も変え、木ごとに緑の濃さに幅を持たせる。
+    Tone := Smooth01(Variety * 1.16);
+    Ink := View.DistantInk(Tint(Color($668A39), Color($A0B447), Tone), Z);
+    Dark := View.DistantInk(Tint(Color($3D542D), Color($647335), Tone), Z);
+  end
+  else
+  begin
+    Ink := View.DistantInk(Shade(Color(Palette.Structure), 0.78 + Variety * 0.28), Z);
+    Dark := Shade(Ink, 0.86);
+  end;
   View.Face([World(X - W * 0.78, H * 0.52, Z), World(X - W, H * 0.67, Z),
     World(X - W * 0.70, H * 0.88, Z), World(X - W * 0.20, H, Z),
     World(X + W * 0.55, H * 0.94, Z), World(X + W, H * 0.76, Z),
@@ -279,7 +303,7 @@ begin
   end
   else if Preset = wpRoad then
   begin
-    Ink := View.DistantInk(Color($D5CDC0), Z);
+    Ink := View.DistantInk(Color(Palette.Trim), Z);
     View.Front(X - 0.043, X + 0.043, 0, 0.72, Z, Ink);
     Ink := View.DistantInk(Color($AA7955), Z);
     View.Front(X - 0.044, X + 0.044, 0.57, 0.68, Z - 0.001, Ink);
@@ -302,21 +326,44 @@ begin
   else
     H := 2.35 + 1.15 * Variant;
   end;
-  Shadow := View.DistantInk(Color($33383A), Z, 0.19);
+  if Preset in [wpResidential, wpShopping] then
+    Shadow := View.DistantInk(Color($303D53), Z, 0.30)
+  else
+    Shadow := View.DistantInk(Color($33383A), Z, 0.19);
   View.Face([World(X0 - 0.08, 0, Z), World(X1 + 0.09, 0, Z),
     World(X1 + H * 0.34, 0, BackZ + H * 0.34), World(X0 + H * 0.34, 0, BackZ + H * 0.34)], Shadow);
   ColorIndex := Trunc(Variant * 5);
+  Frame := Shade(Color(Palette.Structure), 1.20);
+  Glass := Color($607681);
+  Roof := Color(Palette.Trim);
   case Preset of
     wpOffice: Wall := Tint(Color(Palette.Structure), Color(OFFICE_WALLS[ColorIndex]), 0.76);
-    wpShopping: Wall := Color(SHOP_WALLS[ColorIndex]);
+    wpResidential:
+      begin
+        Wall := Color(HOUSE_WALLS[ColorIndex]);
+        Roof := Color(HOUSE_ROOFS[ColorIndex]);
+        Frame := Color($E2DED6);
+        Glass := Color($527591);
+      end;
+    wpShopping:
+      begin
+        Wall := Color(SHOP_WALLS[ColorIndex]);
+        Frame := Color($666E71);
+        Glass := Color($536C79);
+      end;
   else
     Wall := Tint(Color(Palette.Structure), Color($AEA190), Variant * 0.43);
   end;
+  ShadeWall := Wall;
   Wall := View.DistantInk(Wall, Z);
-  ShadeWall := Shade(Wall, 0.84);
-  Frame := View.DistantInk(Shade(Color(Palette.Structure), 1.20), Z);
-  Glass := View.DistantInk(Color($607681), Z);
-  Roof := View.DistantInk(Color(Palette.Trim), Z);
+  // 日陰側の青みも、奥の建物では遠景色になじませる。
+  if Preset in [wpResidential, wpShopping] then
+    ShadeWall := View.DistantInk(Tint(ShadeWall, Color($4F637F), 0.26), Z)
+  else
+    ShadeWall := Shade(Wall, 0.84);
+  Frame := View.DistantInk(Frame, Z);
+  Glass := View.DistantInk(Glass, Z);
+  Roof := View.DistantInk(Roof, Z);
   Side := 0;
   InnerX := X0;
   if View.EyeX < X0 then Side := 1
@@ -358,7 +405,7 @@ begin
   if Preset = wpShopping then
   begin
     Awning := View.DistantInk(Color(SHOP_AWNINGS[ColorIndex]), Z);
-    Accent := View.DistantInk(Color($E8E5DA), Z);
+    Accent := View.DistantInk(Color($E4DFD6), Z);
     View.Front(X0 + 0.22, X1 - 0.22, 0.18, 1.14, Z - 0.018, Glass);
     View.Front(X0 + 0.18, X1 - 0.18, 1.40, 1.72, Z - 0.022, Accent);
     View.Front(X0 + 0.34, X1 - 0.34, 1.46, 1.61, Z - 0.024, Awning);
@@ -373,14 +420,14 @@ begin
       WX := X0 + Col * Step;
       View.Face([World(WX, 1.21, Z - 0.44), World(WX + Step, 1.21, Z - 0.44),
         World(WX + Step, 1.39, Z - 0.025), World(WX, 1.39, Z - 0.025)],
-        Shade(Awning, 0.90 + (Col and 1) * 0.39));
-      View.Front(WX, WX + Step, 1.13, 1.21, Z - 0.44, Shade(Awning, 0.80 + (Col and 1) * 0.37));
+        Shade(Awning, 0.93 + (Col and 1) * 0.14));
+      View.Front(WX, WX + Step, 1.13, 1.21, Z - 0.44, Shade(Awning, 0.79 + (Col and 1) * 0.15));
     end;
   end;
   if Preset = wpResidential then
   begin
-    Fence := View.DistantInk(Color($BDBFB9), Z);
-    Accent := View.DistantInk(Tint(Color($426749), Color($6B8454), Variant), Z);
+    Fence := View.DistantInk(Color($CCC9C1), Z);
+    Accent := View.DistantInk(Tint(Color($4A713B), Color($85A34D), Variant), Z);
     View.Front(X0 - 0.08, X1 - 0.39, 0.32, 0.72 + Variant * 0.30, Z - 0.31, Accent);
     View.Front(X0 - 0.12, X1 - 0.39, 0, 0.40, Z - 0.47, Fence);
     View.Front(X0 - 0.12, X1 - 0.39, 0.23, 0.247, Z - 0.471, Shade(Fence, 0.83));
@@ -438,9 +485,50 @@ begin
       if Built then
         DrawBuilding(View, Settings.Preset, Palette, X, Z, Form)
       else
-        DrawTree(View, X, Z, 2.45 + 3.55 * Form, 1.35 + 1.43 * Form, Presence, Palette);
+        DrawTree(View, X, Z, 2.45 + 3.55 * Form, 1.35 + 1.43 * Form, Presence, Palette,
+          Settings.Preset = wpRoad);
     end;
   end;
+end;
+
+procedure DrawTunnelLamp(const View: TWalkView; Index, Side: Integer;
+  Wall, YWall, YTop, Z: Double);
+const
+  LampAcross = 0.33;
+var
+  CenterZ: Double;
+  LampInk: TPIXEL_RGBA;
+  Ring: Integer;
+
+  function Point(Across, Depth: Double): TWorldPoint;
+  begin
+    Result := World(Wall * (0.58 + 0.42 * Across), YTop + (YWall - YTop) * Across - 0.027,
+      CenterZ + Depth);
+  end;
+
+  procedure Glow(HalfWidth, HalfLength, Opacity: Double);
+  begin
+    View.Face([Point(LampAcross - HalfWidth, -HalfLength * 0.5),
+      Point(LampAcross - HalfWidth * 0.55, -HalfLength),
+      Point(LampAcross + HalfWidth * 0.55, -HalfLength),
+      Point(LampAcross + HalfWidth, -HalfLength * 0.5),
+      Point(LampAcross + HalfWidth, HalfLength * 0.5),
+      Point(LampAcross + HalfWidth * 0.55, HalfLength),
+      Point(LampAcross - HalfWidth * 0.55, HalfLength),
+      Point(LampAcross - HalfWidth, HalfLength * 0.5)],
+      View.DistantInk(LampInk, CenterZ, Opacity));
+  end;
+
+begin
+  CenterZ := Z + 2.35 + 0.65 * SceneNoise(View.Seed, Index, 240 + Side);
+  LampInk := Color(TunnelLampColor(Index, Ord(Side > 0)));
+  // 斜めの天井面に光を重ね、器具の周囲だけを照らす。
+  for Ring := 0 to 4 do
+    Glow(0.31 - Ring * 0.041, 1.09 - Ring * 0.13, 0.025 + Ring * 0.0125);
+  View.Face([Point(0.18, -0.44), Point(0.48, -0.44), Point(0.48, 0.44), Point(0.18, 0.44)],
+    View.DistantInk(Color($34373A), CenterZ));
+  View.Face([Point(0.24, -0.30), Point(0.42, -0.30), Point(0.42, 0.30), Point(0.24, 0.30)],
+    View.DistantInk(LampInk, CenterZ));
 end;
 
 procedure DrawInterior(const View: TWalkView; const Settings: TWalkSettings;
@@ -458,9 +546,7 @@ begin
   if Tunnel then YWall := 2.37;
   Z1 := Z0 + WALK_CELL;
   Z := Z0 + 0.17;
-  if Tunnel then Ceiling := Shade(Color(Palette.Structure), 0.75)
-  else Ceiling := Color(Palette.Sky);
-  Ceiling := View.DistantInk(Ceiling, Z0 + WALK_CELL * 0.5);
+  Ceiling := View.DistantInk(Color(Palette.Sky), Z0 + WALK_CELL * 0.5);
   BaseInk := View.DistantInk(Color(Palette.Structure), Z0 + WALK_CELL * 0.5);
   Rail := View.DistantInk(Color(Palette.Trim), Z0 + WALK_CELL * 0.5);
   X0 := -View.RoadHalf;
@@ -474,14 +560,20 @@ begin
   for Side in SIDES do
   begin
     Wall := Side * View.RoadHalf;
-    if Tunnel then WallInk := Shade(BaseInk, 0.91 + 0.08 * Side)
-    else WallInk := Shade(BaseInk, 0.958 + 0.025 * Side);
-    View.Side(Wall, 0, YWall, Z0, Z1, WallInk);
     if Tunnel then
+    begin
+      WallInk := Shade(BaseInk, 0.92 + 0.07 * Side);
+      LowerWall := View.DistantInk(Shade(Color(Palette.Shoulder), 0.92 + 0.05 * Side),
+        Z0 + WALK_CELL * 0.5);
+      View.Side(Wall, 0, 0.88, Z0, Z1, LowerWall);
+      View.Side(Wall, 0.88, YWall, Z0, Z1, WallInk);
       View.Face([World(Wall, YWall, Z0), World(Wall, YWall, Z1),
-        World(Wall * 0.58, YTop, Z1), World(Wall * 0.58, YTop, Z0)], Shade(Ceiling, 0.92))
+        World(Wall * 0.58, YTop, Z1), World(Wall * 0.58, YTop, Z0)], Shade(Ceiling, 0.92));
+    end
     else
     begin
+      WallInk := Shade(BaseInk, 0.958 + 0.025 * Side);
+      View.Side(Wall, 0, YWall, Z0, Z1, WallInk);
       if Side < 0 then LowerWall := Color(Palette.Land) else LowerWall := Color(Palette.Shoulder);
       View.Side(Wall, 0.08, 0.88, Z0, Z1,
         View.DistantInk(LowerWall, Z0 + WALK_CELL * 0.5));
@@ -492,12 +584,14 @@ begin
     if HasPanel and Tunnel then
     begin
       PanelStart := Z + 0.74 + SceneNoise(View.Seed, Index, 219 + Side) * 1.7;
-      Feature := View.DistantInk(Shade(Color(Palette.Structure), 0.73), PanelStart);
-      View.Side(Wall - Side * 0.014, 0.53, 1.45, PanelStart, PanelStart + 0.52, Feature);
-      View.Side(Wall - Side * 0.017, 0.65, 1.35, PanelStart + 0.055, PanelStart + 0.47,
-        Shade(Feature, 1.18));
-      View.Side(Wall - Side * 0.020, 1.14, 1.22, PanelStart + 0.35, PanelStart + 0.41,
-        View.DistantInk(Color($AF9370), PanelStart));
+      PanelEnd := PanelStart + 0.56;
+      // 腰壁の上に収め、枠・蓋・表示灯を上部の壁と同じ面に描く。
+      View.Side(Wall, TUNNEL_PANEL_BOTTOM, TUNNEL_PANEL_TOP, PanelStart, PanelEnd,
+        Shade(WallInk, 0.78));
+      View.Side(Wall, TUNNEL_PANEL_BOTTOM + 0.035, TUNNEL_PANEL_TOP - 0.035,
+        PanelStart + 0.035, PanelEnd - 0.035, Shade(WallInk, 0.96));
+      View.Side(Wall, 1.45, 1.51, PanelEnd - 0.19, PanelEnd - 0.13,
+        View.DistantInk(Color(TUNNEL_PANEL_INDICATOR), PanelStart));
     end
     else if HasPanel then
     begin
@@ -518,26 +612,28 @@ begin
       end;
     end;
     // 近端の柱とトンネルのリブを手前に重ねる。
-    Rim := Shade(BaseInk, 1.08);
-    View.Front(Wall - 0.077, Wall + 0.077, 0, YWall, Z, Rim);
     if Tunnel then
+    begin
+      Rim := Shade(BaseInk, 0.86);
+      View.Front(Wall - 0.077, Wall + 0.077, 0.88, YWall, Z, Rim);
       View.Face([World(Wall - Side * 0.10, YWall, Z), World(Wall + Side * 0.04, YWall, Z),
         World(Wall * 0.58 + Side * 0.04, YTop, Z),
         World(Wall * 0.58 - Side * 0.10, YTop, Z)], Rim);
+      DrawTunnelLamp(View, Index, Side, Wall, YWall, YTop, Z);
+    end
+    else View.Front(Wall - 0.077, Wall + 0.077, 0, YWall, Z, Shade(BaseInk, 1.08));
   end;
 
-  LightEnd := Z + 2.69 + SceneNoise(View.Seed, Index, 240) * 0.63;
-  Light := View.DistantInk(Color(Palette.Accent), Z + 1.72);
-  if Tunnel then Feature := Shade(Color(Palette.Structure), 0.50)
-  else Feature := Shade(Color(SCHOOL_FRAME), 0.95);
-  Feature := View.DistantInk(Feature, Z + 1.72);
-  View.Ground(-0.21, 0.21, Z + 1.35, LightEnd, Feature, YTop - 0.017);
-  View.Ground(-0.147, 0.147, Z + 1.43, LightEnd - 0.07, Light, YTop - 0.023);
   if Tunnel then
-    View.Front(X0, X1, YTop - 0.11, YTop + 0.02, Z, Shade(BaseInk, 1.08));
-  Tile := View.DistantInk(Shade(Color(Palette.Road), 0.81), Z + 1.72, 0.48);
+    View.Front(X0, X1, YTop - 0.11, YTop + 0.02, Z, Shade(BaseInk, 0.86));
   if not Tunnel then
   begin
+    LightEnd := Z + 2.69 + SceneNoise(View.Seed, Index, 240) * 0.63;
+    Light := View.DistantInk(Color(Palette.Accent), Z + 1.72);
+    Feature := View.DistantInk(Shade(Color(SCHOOL_FRAME), 0.95), Z + 1.72);
+    View.Ground(-0.21, 0.21, Z + 1.35, LightEnd, Feature, YTop - 0.017);
+    View.Ground(-0.147, 0.147, Z + 1.43, LightEnd - 0.07, Light, YTop - 0.023);
+    Tile := View.DistantInk(Shade(Color(Palette.Road), 0.81), Z + 1.72, 0.48);
     for I := 0 to 3 do
       View.Ground(-View.RoadHalf, View.RoadHalf, Z + I * 1.25, Z + I * 1.25 + 0.016, Tile);
     for I := -Ceil(View.RoadHalf / 0.60) to Ceil(View.RoadHalf / 0.60) do

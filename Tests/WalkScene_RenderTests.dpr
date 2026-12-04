@@ -191,6 +191,13 @@ var
   Centered, LeftRoad, RightRoad: TPixels;
   Layout: TWalkPreset;
   WidthValue, CenterX, Row, Probe, Horizon: Integer;
+
+  function GreenTone(const Pixel: TPIXEL_RGBA): Integer;
+  begin
+    // 影で暗くなる路肩は明度よりも、アスファルトとの色味の差で判別する。
+    Result := Integer(Pixel.G) - Pixel.B;
+  end;
+
 begin
   CenterX := Scene.Width div 2;
   Horizon := Floor(Scene.Height * 0.42);
@@ -216,8 +223,10 @@ begin
       if (Layout = wpRoad) and (WidthValue = 100) then
       begin
         Probe := Floor(Scene.Height * 0.83) * Scene.Width;
-        Check((LeftRoad[Probe + CenterX div 2].R < RightRoad[Probe + CenterX div 2].R) and
-          (RightRoad[Probe + CenterX + CenterX div 2].R < LeftRoad[Probe + CenterX + CenterX div 2].R),
+        Check((GreenTone(LeftRoad[Probe + CenterX div 2]) <
+          GreenTone(RightRoad[Probe + CenterX div 2])) and
+          (GreenTone(RightRoad[Probe + CenterX + CenterX div 2]) <
+          GreenTone(LeftRoad[Probe + CenterX + CenterX div 2])),
           'Foreground slider moves the road in the wrong direction');
         Probe := Horizon * Scene.Width + CenterX;
         Check(CompareMem(@LeftRoad[Probe], @RightRoad[Probe], SizeOf(TPIXEL_RGBA)),
